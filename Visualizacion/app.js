@@ -1590,8 +1590,8 @@ function initializeAISystem() {
 	console.log('Initializing AI system...');
 	
 	// Use hardcoded API keys
-	aiSystem.geminiApiKey = 'AIzaSyDEFp98qCas7KHws3kR2TPWx6fIWXf10LU';
-	aiSystem.elevenlabsApiKey = '138aa4dcf00277ab29d4e7a2e3d861574c168fdb2307de86b79273d98e5338c2';
+	aiSystem.geminiApiKey = 'REDACTED_GEMINI_KEY';
+	aiSystem.elevenlabsApiKey = 'REDACTED_ELEVENLABS_KEY';
 	
 	// Initialize speech recognition
 	initializeSpeechRecognition();
