@@ -70,28 +70,6 @@ async function infoasteroide_velocidad(nombre) {
     }
 }
 
-async function infoasteroide_nombre(nombre) { 
-    try {
-        const response = await fetch(`/infoasteroide?name=${encodeURIComponent(nombre)}`);
-        if (response.ok) {
-            const data = await response.json();
-            console.log("infoasteroide", data);
-
-            // ✅ Mostrar solo el nombre en el HTML
-            const nombreElemento = document.getElementById("Resultado_meteoro");
-            if (nombreElemento) {
-                nombreElemento.innerText = data.name; // solo el nombre
-            }
-
-            return data;
-        } else {
-            console.error("Retorno no exitoso en infoasteroides, código:", response.status);
-        }
-    } catch (error) {
-        console.error("Error al hacer fetch:", error);
-    }
-}
-
 async function todos(nombre) { 
     try {
         const response = await fetch(`/todos?name=${encodeURIComponent(nombre)}`);

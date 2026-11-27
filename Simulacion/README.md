@@ -32,10 +32,17 @@ Crea un archivo `Simulacion/.env`:
 ```dotenv
 GEMINI_API_KEY=tu_api_key
 GEMINI_MODEL=gemini-3.8-flash
+ELEVENLABS_API_KEY=tu_elevenlabs_api_key
+ELEVENLABS_VOICE_ID=pqHfZKP75CvOlQylNhV4
 ```
 
-`GEMINI_MODEL` es opcional (por defecto `gemini-3.8-flash`). Sin `GEMINI_API_KEY` la app
-funciona, pero el análisis de Gemini devolverá un error en `/api/simulate`.
+`GEMINI_MODEL` es opcional (por defecto `gemini-3.8-flash`). `ELEVENLABS_VOICE_ID` es
+opcional (por defecto `pqHfZKP75CvOlQylNhV4`). Sin `GEMINI_API_KEY` la app funciona, pero
+el análisis de Gemini y el chat devolverán un error. Sin `ELEVENLABS_API_KEY` el asistente
+funciona sin voz.
+
+Las API keys viven solo en el servidor. El frontend consulta `GET /api/config` y llama a
+`/api/ai` y `/api/tts`; nunca recibe las claves.
 
 ## Arranque
 
@@ -67,6 +74,9 @@ API:
 - `GET /api/neos` — Lista de NEOs (desde `meteorites_data.json`)
 - `POST /api/simulate` — Simula un impacto: `{ "meteorite": { "diameter", "velocity", "density" }, "location": { "lat", "lng" } }`
 - `POST /api/intensity` — Energía y cráter: `{ "diameter", "velocity", "density" }`
+- `GET /api/config` — Indica qué servicios están configurados: `{ "ai": bool, "tts": bool }`
+- `POST /api/ai` — Proxy de Gemini: `{ "prompt": "..." }` → `{ "text": "..." }`
+- `POST /api/tts` — Proxy de ElevenLabs: `{ "text": "..." }` → audio `audio/mpeg`
 - `GET /lista` — Nombres de meteoritos
 - `GET /infoasteroide?name=...` — Datos de un meteorito
 - `GET /velocidad?name=...` — Datos (incluye `velocity`)
@@ -86,3 +96,6 @@ También puedes servirla aparte:
 cd Visualizacion
 python -m http.server 8000
 ```
+
+Si la sirves en otro puerto, el frontend enviará las llamadas de IA/TTS a
+`http://127.0.0.1:5000`, así que el backend debe estar corriendo.

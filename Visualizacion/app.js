@@ -1,7 +1,10 @@
 // NASA Earth-Moon-NEO Visualization Application
 
-// Google Generative AI is loaded lazily in initializeAISystem() so that a CDN
-// failure cannot block the 3D scene from starting.
+// AI calls are proxied through the Flask backend; no API keys live in the browser.
+// When served standalone outside Flask (/visualizacion/*), point requests at the local backend.
+const API_BASE = window.location.pathname.startsWith('/visualizacion')
+	? ''
+	: 'http://127.0.0.1:5000';
 
 // Simple OrbitControls implementation
 class SimpleOrbitControls {
@@ -262,16 +265,14 @@ let lastCameraPosition = new THREE.Vector3();
 
 // AI Assistant System
 let aiSystem = {
-	geminiApiKey: null,
-	elevenlabsApiKey: null,
 	currentAudio: null,
 	recognition: null,
 	isListening: false,
 	isMuted: false,
 	volume: 0.7,
-	voiceId: 'pqHfZKP75CvOlQylNhV4', // Bill - Deep, authoritative voice good for scientific narration
 	currentContext: null,
-	genAI: null 
+	aiEnabled: false,
+	ttsEnabled: false
 };
 
 function togglePanel(panelId) {
@@ -1588,25 +1589,27 @@ if (chatInput && document.activeElement !== chatInput) {
 
 function initializeAISystem() {
 	console.log('Initializing AI system...');
-	
-	// Use hardcoded API keys
-	aiSystem.geminiApiKey = 'REDACTED_GEMINI_KEY';
-	aiSystem.elevenlabsApiKey = 'REDACTED_ELEVENLABS_KEY';
-	
+
 	// Initialize speech recognition
 	initializeSpeechRecognition();
-	
-	// Load the Gemini SDK lazily: if the CDN is unavailable the 3D scene must
-	// still work and only the AI assistant is disabled.
+
+	// Ask the backend which AI features are configured (keys stay server-side).
 	(async () => {
 		try {
-			const { GoogleGenerativeAI } = await import("@google/generative-ai");
-			aiSystem.genAI = new GoogleGenerativeAI(aiSystem.geminiApiKey);
-			console.log('Google GenerativeAI initialized successfully');
-			addChatMessage('AI Assistant ready! You can now use voice commands or type questions about Near Earth Objects.', 'assistant');
+			const res = await fetch(`${API_BASE}/api/config`);
+			if (res.ok) {
+				const cfg = await res.json();
+				aiSystem.aiEnabled = !!cfg.ai;
+				aiSystem.ttsEnabled = !!cfg.tts;
+			}
 		} catch (error) {
-			console.error('Failed to initialize Google GenerativeAI:', error);
-			addChatMessage('AI Assistant initialization failed.', 'system');
+			console.error('No se pudo leer /api/config:', error);
+		}
+
+		if (aiSystem.aiEnabled) {
+			addChatMessage('AI Assistant ready! You can now use voice commands or type questions about Near Earth Objects.', 'assistant');
+		} else {
+			addChatMessage('AI Assistant is not configured on the server (missing GEMINI_API_KEY).', 'system');
 		}
 	})();
 }
@@ -1706,7 +1709,7 @@ function addChatMessage(message, type) {
 	const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 	
 	// For assistant messages, add a speaker button to replay audio
-	const speakerButton = type === 'assistant' && aiSystem.elevenlabsApiKey ? 
+	const speakerButton = type === 'assistant' && aiSystem.ttsEnabled ? 
 		`<button class="replay-audio-btn" data-message-text="${encodeURIComponent(message)}" title="Replay Audio">
 			<i data-lucide="volume-2" class="lucide-icon"></i>
 		</button>` : '';
@@ -1747,8 +1750,8 @@ function addChatMessage(message, type) {
 function replayMessageAudio(buttonElement, messageText) {
 	console.log('Replay button clicked, message:', messageText?.substring(0, 50) + '...');
 	
-	if (!aiSystem.elevenlabsApiKey) {
-		console.log('ElevenLabs API key not configured');
+	if (!aiSystem.ttsEnabled) {
+		console.log('TTS not configured on the server');
 		return;
 	}
 	
@@ -1801,8 +1804,8 @@ function replayMessageAudio(buttonElement, messageText) {
 window.replayMessageAudio = replayMessageAudio;
 
 async function processUserMessage(message) {
-	if (!aiSystem.genAI) {
-		addChatMessage('Gemini API key not configured. Please set up API keys to use AI features.', 'system');
+	if (!aiSystem.aiEnabled) {
+		addChatMessage('AI assistant is not configured on the server.', 'system');
 		return;
 	}
 	
@@ -1834,7 +1837,7 @@ async function processUserMessage(message) {
 		addChatMessage(cleanResponse, 'assistant');
 		
 		// Generate audio if enabled (use clean response)
-		if (aiSystem.elevenlabsApiKey && !aiSystem.isMuted && cleanResponse.trim().length > 0) {
+		if (aiSystem.ttsEnabled && !aiSystem.isMuted && cleanResponse.trim().length > 0) {
 			generateSpeech(cleanResponse);
 		}
 		
@@ -1906,101 +1909,8 @@ function getCurrentSceneContext() {
 }
 
 async function callGeminiAPI(message, context) {
-	if (!aiSystem.genAI) {
-		throw new Error('Google GenerativeAI not initialized');
-	}
-	
-	try {
-		// Try different model names that work with the v1beta API
-		// Prioritizing gemini-2.5-pro as the recommended model
-		const possibleModels = [
-			// Gemini 2.5 Pro - RECOMMENDED
-			"gemini-2.5-pro",
-			"models/gemini-2.5-pro",
-			
-			// Other Gemini 2.5 models
-			"gemini-2.5-flash",
-			"models/gemini-2.5-flash",
-			
-			// Gemini 1.5 models (fallback)
-			"gemini-1.5-pro",
-			"models/gemini-1.5-pro",
-			"gemini-1.5-flash",
-			"models/gemini-1.5-flash",
-			"gemini-1.5-pro-latest",
-			"models/gemini-1.5-pro-latest",
-			"gemini-1.5-flash-latest",
-			"models/gemini-1.5-flash-latest",
-			
-			// Experimental and versioned models
-			"gemini-1.5-pro-exp-0827",
-			"models/gemini-1.5-pro-exp-0827",
-			"gemini-1.5-flash-exp-0827",
-			"models/gemini-1.5-flash-exp-0827",
-			"gemini-1.5-pro-002",
-			"models/gemini-1.5-pro-002",
-			"gemini-1.5-flash-002",
-			"models/gemini-1.5-flash-002",
-			
-			// Gemini 1.0 models (legacy fallback)
-			"gemini-1.0-pro",
-			"models/gemini-1.0-pro",
-			"gemini-1.0-pro-latest",
-			"models/gemini-1.0-pro-latest",
-			"gemini-1.0-pro-001",
-			"models/gemini-1.0-pro-001",
-			
-			// Legacy models (last resort)
-			"gemini-pro",
-			"models/gemini-pro"
-		];
-		
-		let model;
-		let lastError;
-		let workingModel = localStorage.getItem('working_gemini_model');
-		
-		// If we have a previously working model, try it first
-		if (workingModel) {
-			try {
-				model = aiSystem.genAI.getGenerativeModel({ model: workingModel });
-				const testResult = await model.generateContent("Test");
-				await testResult.response;
-				console.log(`Using cached working model: ${workingModel}`);
-			} catch (error) {
-				console.log(`Cached model ${workingModel} no longer works, trying others...`);
-				model = null;
-				localStorage.removeItem('working_gemini_model');
-			}
-		}
-		
-		// If no cached model or it failed, try all models
-		if (!model) {
-			for (const modelName of possibleModels) {
-				try {
-					model = aiSystem.genAI.getGenerativeModel({ model: modelName });
-					
-					// Test with a simple prompt first
-					const testResult = await model.generateContent("Hello");
-					await testResult.response;
-					console.log(`Successfully using model: ${modelName}`);
-					
-					// Cache the working model
-					localStorage.setItem('working_gemini_model', modelName);
-					break;
-				} catch (error) {
-					console.log(`Model ${modelName} failed:`, error.message);
-					lastError = error;
-					continue;
-				}
-			}
-		}
-		
-		if (!model) {
-			throw new Error(`No working model found. Last error: ${lastError?.message}`);
-		}
-		
-		// Get current NEO names for camera control
-		const neoNames = getCurrentNEONames();
+	// Get current NEO names for camera control
+	const neoNames = getCurrentNEONames();
 		
 		const systemPrompt = `You are an expert space exploration guide with the personality of a Discovery Channel narrator. You're helping users explore Near Earth Objects (NEOs) in an interactive 3D visualization.
 
@@ -2032,22 +1942,29 @@ If asked about dangerous or hazardous objects, emphasize both the scientific fac
 
 The test answers should be given in plain text do not use any from of markdown syntaxis`;
 		
-		const prompt = `${systemPrompt}\n\nUser question: ${message}`;
-		
-		const result = await model.generateContent(prompt);
-		const response = await result.response;
-		return response.text();
-		
-	} catch (error) {
-		console.error('Gemini API error:', error);
-		throw new Error(`Failed to generate response: ${error.message}`);
+	const prompt = `${systemPrompt}\n\nUser question: ${message}`;
+
+	const res = await fetch(`${API_BASE}/api/ai`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ prompt })
+	});
+
+	let data = {};
+	try { data = await res.json(); } catch (e) {}
+	if (!res.ok || data.error) {
+		throw new Error(data.error || `HTTP ${res.status}`);
 	}
+	if (!data.text) {
+		throw new Error('El servidor devolvió una respuesta vacía.');
+	}
+	return data.text;
 }
 
 async function generateSpeech(text) {
-	if (!aiSystem.elevenlabsApiKey) {
-		console.log('ElevenLabs API key not set');
-		return Promise.reject('API key not set');
+	if (!aiSystem.ttsEnabled) {
+		console.log('TTS not configured on the server');
+		return Promise.reject('TTS not configured');
 	}
 	
 	if (!text || text.trim().length === 0) {
@@ -2058,31 +1975,22 @@ async function generateSpeech(text) {
 	console.log('Generating speech for:', text.substring(0, 50) + '...');
 	
 	try {
-		const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${aiSystem.voiceId}`, {
+		const response = await fetch(`${API_BASE}/api/tts`, {
 			method: 'POST',
 			headers: {
 				'Accept': 'audio/mpeg',
-				'Content-Type': 'application/json',
-				'xi-api-key': aiSystem.elevenlabsApiKey
+				'Content-Type': 'application/json'
 			},
-			body: JSON.stringify({
-				text: text,
-				model_id: 'eleven_turbo_v2',
-				voice_settings: {
-					stability: 0.75,
-					similarity_boost: 0.85,
-					style: 0.3,
-					use_speaker_boost: true
-				}
-			})
+			body: JSON.stringify({ text: text })
 		});
 		
-		console.log('ElevenLabs response status:', response.status);
+		console.log('TTS response status:', response.status);
 		
 		if (!response.ok) {
-			const errorText = await response.text();
-			console.error('ElevenLabs API error:', response.status, errorText);
-			return Promise.reject(`API error: ${response.status}`);
+			let detail = '';
+			try { const err = await response.json(); detail = err.error || ''; } catch (e) {}
+			console.error('TTS API error:', response.status, detail);
+			return Promise.reject(detail || `API error: ${response.status}`);
 		}
 		
 		const audioBlob = await response.blob();
@@ -2341,7 +2249,7 @@ function getCurrentNEONames() {
 
 // Contextual NEO Analysis Function
 function triggerContextualAnalysis(neoData) {
-	if (!aiSystem.geminiApiKey) {
+	if (!aiSystem.aiEnabled) {
 		addChatMessage('Click detected on NEO: ' + neoData.name + '. Enable AI features to get detailed analysis.', 'system');
 		return;
 	}

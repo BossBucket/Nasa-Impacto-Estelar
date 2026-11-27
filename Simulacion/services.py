@@ -3,6 +3,7 @@
 import json # <-- Importamos la librería para manejar JSON
 from pathlib import Path
 import google.generativeai as genai
+import requests
 from flask import current_app
 
 def get_nasa_neos():
@@ -22,20 +23,43 @@ def get_nasa_neos():
         print("ERROR: El archivo 'meteorites_data.json' tiene un formato JSON inválido.")
         return {"error": "Error al leer el archivo de datos de meteoritos."}
 
+def _get_gemini_model():
+    """Configure and return a Gemini GenerativeModel, or (None, error_dict)."""
+    api_key = current_app.config.get('GEMINI_API_KEY')
+    if not api_key:
+        return None, {'error': 'Gemini API key not configured. Please set GEMINI_API_KEY in the environment or .env'}
+
+    genai.configure(api_key=api_key)
+    model_name = current_app.config.get('GEMINI_MODEL', 'gemini-3.8-flash')
+    return genai.GenerativeModel(model_name), None
+
+
+def _extract_gemini_text(response):
+    """Extract plain text from a Gemini generate_content response."""
+    try:
+        if getattr(response, 'text', None):
+            return response.text
+    except Exception:
+        pass
+
+    candidates = getattr(response, 'candidates', None)
+    if candidates:
+        content = getattr(candidates[0], 'content', None)
+        parts = getattr(content, 'parts', None)
+        if parts:
+            return getattr(parts[0], 'text', None)
+        if isinstance(content, str):
+            return content
+    return None
+
+
 def get_gemini_analysis(meteorite_data, location):
     """
     Genera un análisis del impacto ambiental usando la API de Gemini.
-    (Esta función no cambia)
     """
-    # Use .get to avoid raising KeyError if the config key isn't present
-    api_key = current_app.config.get('GEMINI_API_KEY')
-    if not api_key:
-        return {'error': 'Gemini API key not configured. Please set GEMINI_API_KEY in the environment or .env'}
-
-    genai.configure(api_key=api_key)
-    # Permite configurar el nombre del modelo desde app config
-    model_name = current_app.config.get('GEMINI_MODEL', 'gemini-3.8-flash')
-    model = genai.GenerativeModel(model_name)
+    model, err = _get_gemini_model()
+    if err:
+        return err
 
     prompt = f"""
     Eres un experto en astrofísica y comunicación de riesgos. Analiza el impacto de un meteorito de forma CONCISA.
@@ -53,33 +77,73 @@ def get_gemini_analysis(meteorite_data, location):
 
     try:
         response = model.generate_content(prompt, request_options={"timeout": 30})
-        raw = None
-        if hasattr(response, 'text') and response.text:
-            raw = response.text
-        elif hasattr(response, 'candidates') and response.candidates:
-            raw = response.candidates[0].content
+        raw = _extract_gemini_text(response)
 
         if not raw:
             return {'error': 'No se obtuvo respuesta de Gemini.'}
 
         text = raw.strip()
-        # Intentar parsear JSON directo
         try:
-            parsed = json.loads(text)
-            return parsed
+            return json.loads(text)
         except Exception:
-            # Intentar extraer primer objeto JSON en el texto
             start = text.find('{')
             end = text.rfind('}')
             if start != -1 and end != -1 and end > start:
                 try:
-                    snippet = text[start:end+1]
-                    parsed = json.loads(snippet)
-                    return parsed
+                    return json.loads(text[start:end + 1])
                 except Exception:
                     pass
 
-        # Si no se pudo parsear, devolver el texto crudo en campo 'text'
         return {'text': text}
     except Exception as e:
         return {'error': f"Error generando el análisis de Gemini: {e}"}
+
+
+def get_gemini_chat(prompt):
+    """Envía un prompt de texto a Gemini y devuelve {'text': ...} o {'error': ...}."""
+    model, err = _get_gemini_model()
+    if err:
+        return err
+
+    try:
+        response = model.generate_content(prompt, request_options={'timeout': 30})
+        text = _extract_gemini_text(response)
+        if not text:
+            return {'error': 'No se obtuvo respuesta de Gemini.'}
+        return {'text': text.strip()}
+    except Exception as e:
+        return {'error': f'Error generando respuesta de Gemini: {e}'}
+
+
+def generate_speech(text):
+    """Genera audio con ElevenLabs. Devuelve los bytes del audio o lanza ValueError."""
+    api_key = current_app.config.get('ELEVENLABS_API_KEY')
+    if not api_key:
+        raise ValueError('ElevenLabs API key not configured on the server.')
+
+    voice_id = current_app.config.get('ELEVENLABS_VOICE_ID', 'pqHfZKP75CvOlQylNhV4')
+    response = requests.post(
+        f'https://api.elevenlabs.io/v1/text-to-speech/{voice_id}',
+        headers={
+            'Accept': 'audio/mpeg',
+            'Content-Type': 'application/json',
+            'xi-api-key': api_key,
+        },
+        json={
+            'text': text,
+            'model_id': 'eleven_turbo_v2',
+            'voice_settings': {
+                'stability': 0.75,
+                'similarity_boost': 0.85,
+                'style': 0.3,
+                'use_speaker_boost': True,
+            },
+        },
+        timeout=30,
+    )
+
+    if response.status_code != 200:
+        raise ValueError(f'ElevenLabs error {response.status_code}: {response.text[:200]}')
+    if not response.content:
+        raise ValueError('ElevenLabs devolvió audio vacío.')
+    return response.content

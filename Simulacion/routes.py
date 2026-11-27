@@ -1,6 +1,6 @@
 # app/routes.py (Versión sin Google Maps)
 
-from flask import request, jsonify, Blueprint
+from flask import request, jsonify, Blueprint, Response
 import services
 import utils
 from flask import current_app
@@ -102,3 +102,48 @@ def get_intensity():
 
     except Exception as e:
         return jsonify({'error': f'Error calculando intensidad: {e}'}), 400
+
+
+@bp.route('/config', methods=['GET'])
+def get_config():
+    """Indica qué servicios de IA están configurados en el servidor."""
+    return jsonify({
+        'ai': bool(current_app.config.get('GEMINI_API_KEY')),
+        'tts': bool(current_app.config.get('ELEVENLABS_API_KEY')),
+    })
+
+
+@bp.route('/ai', methods=['POST'])
+def ai_chat():
+    """Proxy de Gemini: recibe {prompt} y devuelve {text}. La key nunca sale al cliente."""
+    data = request.get_json() or {}
+    prompt = data.get('prompt')
+
+    if not isinstance(prompt, str) or not prompt.strip():
+        return jsonify({'error': "Falta el campo 'prompt'."}), 400
+    if len(prompt) > 12000:
+        return jsonify({'error': 'Prompt demasiado largo.'}), 400
+
+    result = services.get_gemini_chat(prompt.strip())
+    if 'error' in result:
+        return jsonify(result), 502
+    return jsonify(result)
+
+
+@bp.route('/tts', methods=['POST'])
+def tts():
+    """Proxy de ElevenLabs: recibe {text} y devuelve audio/mpeg."""
+    data = request.get_json() or {}
+    text = data.get('text')
+
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({'error': "Falta el campo 'text'."}), 400
+
+    try:
+        audio = services.generate_speech(text.strip()[:3000])
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 503
+    except Exception as e:
+        return jsonify({'error': f'Error generando audio: {e}'}), 502
+
+    return Response(audio, mimetype='audio/mpeg')

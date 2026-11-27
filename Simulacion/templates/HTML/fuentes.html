@@ -10,7 +10,7 @@
 <body>
     <header>
         <nav>
-            <a href="index.html" class="logo">Impacto Estelar</a>
+            <a href="{{ url_for('home') }}" class="logo">Impacto Estelar</a>
             <ul>
                 <li><a href="{{ url_for('home') }}">Inicio</a></li>
                 <li><a href="{{ url_for('simulacion') }}">Simulación</a></li>
@@ -26,10 +26,10 @@
             <div class="card">
                 <p>A continuación se enumeran las fuentes de datos, APIs y bibliotecas utilizadas en este proyecto.</p>
                 <ul class="sources-list">
-                    <li><strong>NASA Open APIs:</strong> Para datos sobre meteoritos y objetos cercanos a la Tierra. <a href="https://api.nasa.gov/" target="_blank">https://api.nasa.gov/</a></li>
-                    <li><strong>CesiumJS:</strong> Biblioteca de código abierto para la visualización geoespacial 3D (si se usa en la simulación). <a href="https://cesium.com/platform/cesiumjs/" target="_blank">https://cesium.com/platform/cesiumjs/</a></li>
-                    <li><strong>Google Fonts:</strong> Para la tipografía 'Roboto'. <a href="https://fonts.google.com/" target="_blank">https://fonts.google.com/</a></li>
-                    <!-- Añade aquí otras fuentes que utilices -->
+                    <li><strong>NASA Open APIs (NeoWs):</strong> Datos orbitales y físicos de objetos cercanos a la Tierra. <a href="https://api.nasa.gov/" target="_blank" rel="noopener noreferrer">https://api.nasa.gov/</a></li>
+                    <li><strong>Three.js:</strong> Renderizado 3D del sistema Tierra-Luna y trayectorias orbitales. <a href="https://threejs.org/" target="_blank" rel="noopener noreferrer">https://threejs.org/</a></li>
+                    <li><strong>Leaflet:</strong> Mapa interactivo para selección de coordenadas y visualización de zonas de impacto. <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">https://leafletjs.com/</a></li>
+                    <li><strong>Google Fonts:</strong> Tipografías 'Roboto' y 'Space Mono'. <a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">https://fonts.google.com/</a></li>
                 </ul>
             </div>
         </section>

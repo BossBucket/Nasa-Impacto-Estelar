@@ -401,10 +401,13 @@
             }
         }
 
-        // Left section - Data Explorer (placeholder)
+        // Left section - Impact Map & Data Explorer
         document.getElementById('left-section').addEventListener('mouseenter', () => {
             startHoverTimer(document.getElementById('left-section'), () => {
-                window.location.href = 'http://localhost:5000/meteoritos'
+                const target = window.location.pathname.startsWith('/visualizacion')
+                    ? '/meteoritos'
+                    : 'http://127.0.0.1:5000/meteoritos';
+                window.location.href = target;
             });
         });
 

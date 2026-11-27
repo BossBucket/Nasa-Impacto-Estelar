@@ -1,30 +1,28 @@
-from flask import Flask, jsonify, request, render_template, send_from_directory, redirect, url_for
-import sys
-from Controllers import calculos
+import importlib.util
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, url_for
 from flask_cors import CORS
+
+from Controllers import calculos
 
 app = Flask(__name__, static_folder="Static", template_folder="templates/HTML")
 CORS(app)
 
-# Load .env from the project folder to populate GEMINI_API_KEY when running
-# this module directly (so services.get_gemini_analysis can read it).
-from dotenv import load_dotenv
-import os
-from pathlib import Path
 base = Path(__file__).parent
 VISUALIZATION_DIR = base.parent / "Visualizacion"
 dotenv_path = base / '.env'
 load_dotenv(dotenv_path=str(dotenv_path))
 app.config['GEMINI_API_KEY'] = os.getenv('GEMINI_API_KEY')
 app.config['GEMINI_MODEL'] = os.getenv('GEMINI_MODEL', 'gemini-3.8-flash')
-gk = app.config.get('GEMINI_API_KEY')
-if gk:
-    print('GEMINI_API_KEY loaded (masked):', gk[:4] + '...' )
+app.config['ELEVENLABS_API_KEY'] = os.getenv('ELEVENLABS_API_KEY')
+app.config['ELEVENLABS_VOICE_ID'] = os.getenv('ELEVENLABS_VOICE_ID', 'pqHfZKP75CvOlQylNhV4')
+if app.config.get('GEMINI_API_KEY'):
+    print('GEMINI_API_KEY loaded')
 else:
     print('GEMINI_API_KEY not found in .env or environment')
-
-import importlib.util
-from pathlib import Path
 
 def _register_api_blueprint(app):
     try:
@@ -141,4 +139,7 @@ def lista_mayor_impacto():
     return jsonify(top5)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug = os.getenv("FLASK_DEBUG", "false").lower() in ("1", "true", "yes")
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host=host, port=port, debug=debug)

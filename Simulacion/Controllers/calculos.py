@@ -2,13 +2,6 @@
 import json
 import os
 
-# with open("meteorites_data.json", "r", encoding= "utf-8") as f:
-#     datos = json.load(f)
-#     meteoro = datos["neos"]
-#     for metodo in datos["neos"]:
-#         print(metodo["name"])
-
-
 # Obtener la carpeta raíz del proyecto (donde está app.py)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # carpeta Controllers
 ROOT_DIR = os.path.dirname(BASE_DIR)                  # sube un nivel a la raíz
@@ -19,28 +12,34 @@ with open(JSON_PATH, "r", encoding="utf-8") as f:
 
 
 def Listameteoros():
-    names = []
-    for metodo in datos["neos"]:
-        names.append(metodo["name"])  
-    return names  # Regresa la lista, no hagas json.dumps aquí
+    """Return all NEO names from the local catalog."""
+    return [neo["name"] for neo in datos["neos"]]
+
+
+def _find_neo(name):
+    """Find a NEO entry by exact name, or return None."""
+    if not name:
+        return None
+    for neo in datos["neos"]:
+        if name == neo["name"]:
+            return neo
+    return None
 
 
 def infoasteroide(name):
-    for metodo in datos["neos"]:
-        if name == metodo["name"]:
-            return metodo
+    return _find_neo(name)
+
 
 def velocidad(name):
-    for metodo in datos["neos"]:
-        if name == metodo["name"]:
-            return metodo
+    return _find_neo(name)
+
 
 def todos(name):
-    for metodo in datos["neos"]:
-        if name == metodo["name"]:
-            return metodo
+    return _find_neo(name)
+
 
 def top_impacto(n=5):
+    """Return the top n NEOs ordered by impact energy in megatons."""
     lista = sorted(
         datos["neos"],
         key=lambda neo: neo.get("impact_stats", {}).get("energy_megatons", 0),
