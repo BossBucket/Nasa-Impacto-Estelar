@@ -23,15 +23,41 @@ def get_nasa_neos():
         print("ERROR: El archivo 'meteorites_data.json' tiene un formato JSON inválido.")
         return {"error": "Error al leer el archivo de datos de meteoritos."}
 
-def _get_gemini_model():
-    """Configure and return a Gemini GenerativeModel, or (None, error_dict)."""
+DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+FALLBACK_GEMINI_MODELS = ('gemini-3.5-flash-lite', 'gemini-3.5-flash')
+
+
+def _candidate_models():
+    """Return ordered unique Gemini model names starting with configured GEMINI_MODEL."""
+    primary = current_app.config.get('GEMINI_MODEL') or DEFAULT_GEMINI_MODEL
+    candidates = [primary]
+    for fallback in FALLBACK_GEMINI_MODELS:
+        if fallback not in candidates:
+            candidates.append(fallback)
+    return candidates
+
+
+def _generate_gemini_text(prompt, timeout=30):
+    """Call Gemini with model fallback, returning (text, None) or (None, error_message)."""
     api_key = current_app.config.get('GEMINI_API_KEY')
     if not api_key:
-        return None, {'error': 'Gemini API key not configured. Please set GEMINI_API_KEY in the environment or .env'}
+        return None, 'Gemini API key not configured. Please set GEMINI_API_KEY in the environment or .env'
 
     genai.configure(api_key=api_key)
-    model_name = current_app.config.get('GEMINI_MODEL', 'gemini-3.8-flash')
-    return genai.GenerativeModel(model_name), None
+    last_error = 'No se obtuvo respuesta de Gemini.'
+
+    for model_name in _candidate_models():
+        try:
+            model = genai.GenerativeModel(model_name)
+            response = model.generate_content(prompt, request_options={'timeout': timeout})
+            text = _extract_gemini_text(response)
+            if text and text.strip():
+                return text.strip(), None
+            last_error = f'No se obtuvo respuesta de Gemini ({model_name}).'
+        except Exception as e:
+            last_error = f'{model_name}: {e}'
+
+    return None, last_error
 
 
 def _extract_gemini_text(response):
@@ -57,10 +83,6 @@ def get_gemini_analysis(meteorite_data, location):
     """
     Genera un análisis del impacto ambiental usando la API de Gemini.
     """
-    model, err = _get_gemini_model()
-    if err:
-        return err
-
     prompt = f"""
     Eres un experto en astrofísica y comunicación de riesgos. Analiza el impacto de un meteorito de forma CONCISA.
 
@@ -75,44 +97,30 @@ def get_gemini_analysis(meteorite_data, location):
     3.  **No uses listas, asteriscos ni lenguaje demasiado técnico.** Sé directo y claro.
     """
 
+    text, err = _generate_gemini_text(prompt, timeout=30)
+    if err:
+        return {'error': f'Error generando el análisis de Gemini: {err}'}
+
     try:
-        response = model.generate_content(prompt, request_options={"timeout": 30})
-        raw = _extract_gemini_text(response)
+        return json.loads(text)
+    except Exception:
+        start = text.find('{')
+        end = text.rfind('}')
+        if start != -1 and end != -1 and end > start:
+            try:
+                return json.loads(text[start:end + 1])
+            except Exception:
+                pass
 
-        if not raw:
-            return {'error': 'No se obtuvo respuesta de Gemini.'}
-
-        text = raw.strip()
-        try:
-            return json.loads(text)
-        except Exception:
-            start = text.find('{')
-            end = text.rfind('}')
-            if start != -1 and end != -1 and end > start:
-                try:
-                    return json.loads(text[start:end + 1])
-                except Exception:
-                    pass
-
-        return {'text': text}
-    except Exception as e:
-        return {'error': f"Error generando el análisis de Gemini: {e}"}
+    return {'text': text}
 
 
 def get_gemini_chat(prompt):
     """Envía un prompt de texto a Gemini y devuelve {'text': ...} o {'error': ...}."""
-    model, err = _get_gemini_model()
+    text, err = _generate_gemini_text(prompt, timeout=30)
     if err:
-        return err
-
-    try:
-        response = model.generate_content(prompt, request_options={'timeout': 30})
-        text = _extract_gemini_text(response)
-        if not text:
-            return {'error': 'No se obtuvo respuesta de Gemini.'}
-        return {'text': text.strip()}
-    except Exception as e:
-        return {'error': f'Error generando respuesta de Gemini: {e}'}
+        return {'error': f'Error generando respuesta de Gemini: {err}'}
+    return {'text': text}
 
 
 def generate_speech(text):

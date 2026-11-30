@@ -99,6 +99,36 @@ class TestFlaskApp(unittest.TestCase):
             self.assertEqual(tts_resp.mimetype, "audio/mpeg")
             self.assertEqual(tts_resp.data, b"fake-mp3-bytes")
 
+    def test_gemini_fallback_when_primary_model_fails(self):
+        import services
+
+        calls = []
+
+        class FakeResponse:
+            text = "Impacto en zona urbana densa. Daños graves en radio inmediato."
+
+        class FakeModel:
+            def __init__(self, name):
+                self.name = name
+
+            def generate_content(self, prompt, request_options=None):
+                calls.append(self.name)
+                if self.name == "gemini-3.8-flash":
+                    raise RuntimeError("504 Deadline expired")
+                return FakeResponse()
+
+        with app_module.app.app_context(), patch.dict(
+            app_module.app.config,
+            {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "gemini-3.8-flash"},
+        ), patch("services.genai.configure"), patch(
+            "services.genai.GenerativeModel", side_effect=FakeModel
+        ):
+            result = services.get_gemini_analysis(
+                {"diameter": 500, "energy": 9000}, {"lat": 19.43, "lng": -99.13}
+            )
+            self.assertEqual(calls, ["gemini-3.8-flash", "gemini-3.5-flash-lite"])
+            self.assertEqual(result, {"text": FakeResponse.text})
+
 
 if __name__ == "__main__":
     unittest.main()

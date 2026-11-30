@@ -16,7 +16,7 @@ VISUALIZATION_DIR = base.parent / "Visualizacion"
 dotenv_path = base / '.env'
 load_dotenv(dotenv_path=str(dotenv_path))
 app.config['GEMINI_API_KEY'] = os.getenv('GEMINI_API_KEY')
-app.config['GEMINI_MODEL'] = os.getenv('GEMINI_MODEL', 'gemini-3.8-flash')
+app.config['GEMINI_MODEL'] = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 app.config['ELEVENLABS_API_KEY'] = os.getenv('ELEVENLABS_API_KEY')
 app.config['ELEVENLABS_VOICE_ID'] = os.getenv('ELEVENLABS_VOICE_ID', 'pqHfZKP75CvOlQylNhV4')
 if app.config.get('GEMINI_API_KEY'):

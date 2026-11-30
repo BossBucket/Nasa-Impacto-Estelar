@@ -386,9 +386,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     den = parseFloat(m.density) || den;
                 }
 
+                const rawLat = parseFloat(document.getElementById('impact-lat')?.value);
+                const rawLng = parseFloat(document.getElementById('impact-lng')?.value);
                 const payload = {
                     meteorite: { diameter: d, velocity: v, density: den },
-                    location: { lat: parseFloat(document.getElementById('impact-lat')?.value) || impactMarker.getLatLng().lat, lng: parseFloat(document.getElementById('impact-lng')?.value) || impactMarker.getLatLng().lng }
+                    location: {
+                        lat: Number.isFinite(rawLat) ? rawLat : impactMarker.getLatLng().lat,
+                        lng: Number.isFinite(rawLng) ? rawLng : impactMarker.getLatLng().lng
+                    }
                 };
 
                 const res = await fetch('/api/simulate', {
@@ -425,14 +430,18 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
 
-                // Mostrar el texto devuelto por Gemini o texto crudo
+                // Mostrar el texto devuelto por Gemini o mensaje claro si hubo error
                 if (geminiText) {
-                    if (data.gemini_analysis) {
-                        if (typeof data.gemini_analysis === 'string') {
-                            geminiText.innerText = data.gemini_analysis;
+                    const ga = data.gemini_analysis;
+                    if (typeof ga === 'string') {
+                        geminiText.innerText = ga;
+                    } else if (ga && typeof ga === 'object') {
+                        if (ga.text) {
+                            geminiText.innerText = ga.text;
+                        } else if (ga.error) {
+                            geminiText.innerText = 'No se pudo obtener análisis de Gemini: ' + ga.error;
                         } else {
-                            // pretty-print structured gemini_analysis
-                            try { geminiText.innerText = JSON.stringify(data.gemini_analysis, null, 2); } catch(e) { geminiText.innerText = String(data.gemini_analysis); }
+                            try { geminiText.innerText = JSON.stringify(ga, null, 2); } catch(e) { geminiText.innerText = String(ga); }
                         }
                     } else if (data.text) {
                         geminiText.innerText = data.text;

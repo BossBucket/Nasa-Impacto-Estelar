@@ -31,12 +31,12 @@ Crea un archivo `Simulacion/.env`:
 
 ```dotenv
 GEMINI_API_KEY=tu_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ELEVENLABS_API_KEY=tu_elevenlabs_api_key
 ELEVENLABS_VOICE_ID=pqHfZKP75CvOlQylNhV4
 ```
 
-`GEMINI_MODEL` es opcional (por defecto `gemini-3.8-flash`). `ELEVENLABS_VOICE_ID` es
+`GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`). `ELEVENLABS_VOICE_ID` es
 opcional (por defecto `pqHfZKP75CvOlQylNhV4`). Sin `GEMINI_API_KEY` la app funciona, pero
 el análisis de Gemini y el chat devolverán un error. Sin `ELEVENLABS_API_KEY` el asistente
 funciona sin voz.
