@@ -9,7 +9,7 @@
 <h1 align="center">Impacto Estelar — Impactor Asteroid Simulator</h1>
 
 <p align="center">
-  <strong>NASA International Space Apps Challenge 2025 — GLOBAL Nominee </strong> · <em>Meteor Madness</em><br>
+  <strong>NASA International Space Apps Challenge 2025 — GLOBAL NOMINEE 🏅</strong> · <em>Meteor Madness</em><br>
   Interactive 3D Near-Earth Object (NEO) orbital visualization, kinetic impact physics simulator, and AI-assisted risk briefing platform.
 </p>
 
