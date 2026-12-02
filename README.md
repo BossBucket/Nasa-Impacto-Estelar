@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://nasa-impacto-estelar.onrender.com/"><img src="https://img.shields.io/badge/Live%20Demo-Render-46E3B7?logo=render&logoColor=white" alt="Live Demo"></a>
   <a href="https://github.com/BossBucket/Nasa-Impacto-Estelar"><img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub Repository"></a>
   <a href="https://github.com/diegoe-villasana/REPOSITORIONUEVO_FINAL_OFICIAL_AHORA_SI_QUE_SI"><img src="https://img.shields.io/badge/Original-Submission-6e40c9?logo=github&logoColor=white" alt="Original Submission Repository"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="CI GitHub Actions"></a>
@@ -202,6 +203,8 @@ pytest -v
 ---
 
 ## Deployment
+
+**Live instance:** https://nasa-impacto-estelar.onrender.com/
 
 This repository includes a Render Blueprint (`render.yaml`) and `Simulacion/Procfile` (`gunicorn`):
 
