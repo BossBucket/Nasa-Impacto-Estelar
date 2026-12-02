@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BossBucket/impactor-asteroid-simulator-nasa"><img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub Repository"></a>
+  <a href="https://github.com/BossBucket/Nasa-Impacto-Estelar"><img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub Repository"></a>
   <a href="https://github.com/diegoe-villasana/REPOSITORIONUEVO_FINAL_OFICIAL_AHORA_SI_QUE_SI"><img src="https://img.shields.io/badge/Original-Submission-6e40c9?logo=github&logoColor=white" alt="Original Submission Repository"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="CI GitHub Actions"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
