@@ -9,12 +9,13 @@
 <h1 align="center">Impacto Estelar — Impactor Asteroid Simulator</h1>
 
 <p align="center">
-  <strong>NASA International Space Apps Challenge 2025 — GLOBAL NOMINEE 🏅</strong> · <em>Meteor Madness</em><br>
+  <strong>🏅 NASA International Space Apps Challenge 2025 — GLOBAL NOMINEE</strong> · <em>Meteor Madness</em><br>
   Interactive 3D Near-Earth Object (NEO) orbital visualization, kinetic impact physics simulator, and AI-assisted risk briefing platform.
 </p>
 
 <p align="center">
   <a href="https://github.com/BossBucket/impactor-asteroid-simulator-nasa"><img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub Repository"></a>
+  <a href="https://github.com/diegoe-villasana/REPOSITORIONUEVO_FINAL_OFICIAL_AHORA_SI_QUE_SI"><img src="https://img.shields.io/badge/Original-Submission-6e40c9?logo=github&logoColor=white" alt="Original Submission Repository"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="CI GitHub Actions"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white" alt="Flask">
@@ -22,14 +23,24 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/NASA%20Space%20Apps%202025-GLOBAL%20NOMINEE-gold?style=for-the-badge" alt="NASA Space Apps 2025 Global Nominee">
+</p>
+
+> **🏅 Global Nominee — NASA International Space Apps Challenge 2025**
+> Selected at the **UDEM (Universidad de Monterrey, Nuevo León)** local event to advance to the global judging stage.
+
 ---
 
 ## The Challenge
 
-Built for the **2025 NASA International Space Apps Challenge — ["Meteor Madness"](https://www.spaceappschallenge.org/)** at the **UDEM (Universidad de Monterrey, Nuevo León)** local event, where this project was **nominated** for advancing past local judging.
+Built for the **2025 NASA International Space Apps Challenge — ["Meteor Madness"](https://www.spaceappschallenge.org/)** at the **UDEM (Universidad de Monterrey, Nuevo León)** local event, where this project earned a **Global Nominee** distinction by advancing past local judging.
 
 - **Problem:** Data on Near-Earth Objects (NEOs), impact physics, and regional consequences is often fragmented across technical tools, making asteroid risk hard for the general public and decision-makers to explore intuitively.
 - **Solution:** **Impacto Estelar** unifies real NASA NEO telemetry, a 3D Earth-Moon orbital explorer (`Three.js`), kinetic impact & crater calculations, an interactive Earth impact map (`Leaflet`), and server-proxied AI/voice risk briefings (`Gemini` + `ElevenLabs`).
+
+> [!NOTE]
+> **About this repository:** This is a cleaned-up, portfolio-ready **reconstruction** of the project originally submitted to the 2025 NASA International Space Apps Challenge. The original submission is available in [**the original submission repository**](https://github.com/diegoe-villasana/REPOSITORIONUEVO_FINAL_OFICIAL_AHORA_SI_QUE_SI). This version reorganizes the codebase, adds tests/CI, and documents deployment while preserving the original concept and behavior.
 
 ---
 
@@ -51,24 +62,18 @@ Built for the **2025 NASA International Space Apps Challenge — ["Meteor Madnes
 
 ---
 
-## Architecture
+## Screenshots
 
-```text
-Browser (Three.js 3D Viewer + Leaflet Map)
-   │
-   ├── GET  /simulacion, /meteoritos, /visualizacion/*
-   ├── GET  /api/neos, /api/config
-   ├── POST /api/simulate, /api/intensity
-   └── POST /api/ai, /api/tts
-           │
-           ▼
-    Flask Backend (Simulacion/)
-     ├── Physics Engine (utils.py)
-     ├── NEO Catalog (Controllers/calculos.py + meteorites_data.json)
-     └── External Services (services.py)
-           ├── Google Gemini API (Risk Analysis & Chat)
-           └── ElevenLabs API (Voice Briefings)
-```
+| # | Screen | Preview |
+| :---: | :--- | :---: |
+| **01** | **Landing Page** — Entry portal with crater showcase and navigation | ![Landing Page](docs/01-landing-page.png) |
+| **02** | **3D NEO Explorer** — Earth-Moon orbital trajectories (`Three.js`) and impact energy telemetry | ![3D NEO Explorer](docs/02-3d-neo-explorer.png) |
+| **03** | **AI Asteroid Analysis** — Real-time Gemini breakdown of a selected hazardous NEO (`1566 Icarus`) | ![AI Asteroid Analysis](docs/03-3d-ai-neo-analysis.png) |
+| **04** | **Voice-Ready AI Assistant** — Integrated ElevenLabs speech output and voice controls | ![Voice Ready AI Assistant](docs/04-3d-voice-assistant-ready.png) |
+| **05** | **Interactive AI Q&A** — Conversational assistant explaining tracked NEOs in real time | ![Interactive AI Chat](docs/05-3d-ai-chat-briefing.png) |
+| **06** | **Impact Map (Target Selection)** — Coordinate selection with Gemini regional damage briefing | ![Impact Map Location](docs/06-impact-map-location.png) |
+| **07** | **Impact Map (Blast Radius)** — Estimated crater scale, megaton intensity, and affected zone overlay | ![Impact Map Blast Radius](docs/07-impact-map-blast-radius.png) |
+| **08** | **Data Sources** — NASA Open APIs (NeoWs), Three.js, and Leaflet attributions | ![Data Sources](docs/08-data-sources.png) |
 
 ---
 
@@ -95,6 +100,27 @@ Browser (Three.js 3D Viewer + Leaflet Map)
     ├── 3denv.html             # Interactive orbital & NEO explorer
     ├── app.js                 # Three.js scene, orbits, and AI assistant UI
     └── fetch_meteorites.py    # NASA NeoWs data fetcher script
+```
+
+---
+
+## Architecture
+
+```text
+Browser (Three.js 3D Viewer + Leaflet Map)
+   │
+   ├── GET  /simulacion, /meteoritos, /visualizacion/*
+   ├── GET  /api/neos, /api/config
+   ├── POST /api/simulate, /api/intensity
+   └── POST /api/ai, /api/tts
+           │
+           ▼
+    Flask Backend (Simulacion/)
+     ├── Physics Engine (utils.py)
+     ├── NEO Catalog (Controllers/calculos.py + meteorites_data.json)
+     └── External Services (services.py)
+           ├── Google Gemini API (Risk Analysis & Chat)
+           └── ElevenLabs API (Voice Briefings)
 ```
 
 ---
@@ -181,21 +207,6 @@ This repository includes a Render Blueprint (`render.yaml`) and `Simulacion/Proc
 
 1. Connect the repository on [Render](https://render.com/) using **New → Blueprint** (or deploy `Simulacion/` as a Python Web Service).
 2. Optionally set `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` in the service environment variables.
-
----
-
-## Screenshots
-
-| # | Screen | Preview |
-| :---: | :--- | :---: |
-| **01** | **Landing Page** — Entry portal with crater showcase and navigation | ![Landing Page](docs/01-landing-page.png) |
-| **02** | **3D NEO Explorer** — Earth-Moon orbital trajectories (`Three.js`) and impact energy telemetry | ![3D NEO Explorer](docs/02-3d-neo-explorer.png) |
-| **03** | **AI Asteroid Analysis** — Real-time Gemini breakdown of a selected hazardous NEO (`1566 Icarus`) | ![AI Asteroid Analysis](docs/03-3d-ai-neo-analysis.png) |
-| **04** | **Voice-Ready AI Assistant** — Integrated ElevenLabs speech output and voice controls | ![Voice Ready AI Assistant](docs/04-3d-voice-assistant-ready.png) |
-| **05** | **Interactive AI Q&A** — Conversational assistant explaining tracked NEOs in real time | ![Interactive AI Chat](docs/05-3d-ai-chat-briefing.png) |
-| **06** | **Impact Map (Target Selection)** — Coordinate selection with Gemini regional damage briefing | ![Impact Map Location](docs/06-impact-map-location.png) |
-| **07** | **Impact Map (Blast Radius)** — Estimated crater scale, megaton intensity, and affected zone overlay | ![Impact Map Blast Radius](docs/07-impact-map-blast-radius.png) |
-| **08** | **Data Sources** — NASA Open APIs (NeoWs), Three.js, and Leaflet attributions | ![Data Sources](docs/08-data-sources.png) |
 
 ---
 
