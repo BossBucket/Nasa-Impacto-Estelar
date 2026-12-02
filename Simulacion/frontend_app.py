@@ -1,6 +1,7 @@
 """Backwards-compatible entrypoint that re-exports the Flask app from app.py."""
 
 import os
+
 from app import app
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 """Run helper that starts the Flask application defined in app.py."""
 
 import os
-from app import app
 
+from app import app
 
 if __name__ == '__main__':
     debug = os.getenv('FLASK_DEBUG', 'false').lower() in ('1', 'true', 'yes')

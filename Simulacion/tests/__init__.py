@@ -1,3 +1,4 @@
+# ruff: noqa: N999 - package directory name is "Simulacion" by project convention
 import sys
 from pathlib import Path
 

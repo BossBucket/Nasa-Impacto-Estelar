@@ -1,10 +1,12 @@
 # app/services.py (Versión con JSON local, sin NASA)
 
-import json # <-- Importamos la librería para manejar JSON
+import json  # <-- Importamos la librería para manejar JSON
 from pathlib import Path
+
 import google.generativeai as genai
 import requests
 from flask import current_app
+
 
 def get_nasa_neos():
     """
@@ -54,7 +56,7 @@ def _generate_gemini_text(prompt, timeout=30):
             if text and text.strip():
                 return text.strip(), None
             last_error = f'No se obtuvo respuesta de Gemini ({model_name}).'
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - Gemini SDK error types vary
             last_error = f'{model_name}: {e}'
 
     return None, last_error
@@ -63,10 +65,11 @@ def _generate_gemini_text(prompt, timeout=30):
 def _extract_gemini_text(response):
     """Extract plain text from a Gemini generate_content response."""
     try:
-        if getattr(response, 'text', None):
-            return response.text
-    except Exception:
-        pass
+        text = response.text
+    except (ValueError, AttributeError):
+        text = None
+    if text:
+        return text
 
     candidates = getattr(response, 'candidates', None)
     if candidates:
@@ -103,14 +106,14 @@ def get_gemini_analysis(meteorite_data, location):
 
     try:
         return json.loads(text)
-    except Exception:
+    except json.JSONDecodeError:
         start = text.find('{')
         end = text.rfind('}')
         if start != -1 and end != -1 and end > start:
             try:
                 return json.loads(text[start:end + 1])
-            except Exception:
-                pass
+            except json.JSONDecodeError:
+                return {'text': text}
 
     return {'text': text}
 

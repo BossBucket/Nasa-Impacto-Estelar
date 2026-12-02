@@ -1,5 +1,7 @@
+# ruff: noqa: N999 - package directory name is "Simulacion" by project convention
 # app/__init__.py (Versión final sin NASA ni Google Maps)
 import os
+
 from dotenv import load_dotenv
 from flask import Flask
 

@@ -3,7 +3,15 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, url_for
+from flask import (
+    Flask,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 from flask_cors import CORS
 
 from Controllers import calculos
@@ -29,14 +37,14 @@ def _register_api_blueprint(app):
         from app.routes import bp as api_bp
         app.register_blueprint(api_bp)
         return True
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - try several import strategies
+        app.logger.debug('Could not register API blueprint: %s', exc)
     try:
         from routes import bp as api_bp
         app.register_blueprint(api_bp)
         return True
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - try several import strategies
+        app.logger.debug('Could not register API blueprint: %s', exc)
     try:
         base = Path(__file__).parent
         routes_path = base / 'routes.py'
@@ -45,10 +53,10 @@ def _register_api_blueprint(app):
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             if hasattr(module, 'bp'):
-                app.register_blueprint(getattr(module, 'bp'))
+                app.register_blueprint(module.bp)
                 return True
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - try several import strategies
+        app.logger.debug('Could not register API blueprint: %s', exc)
     return False
 
 

@@ -1,9 +1,9 @@
 # app/routes.py (Versión sin Google Maps)
 
-from flask import request, jsonify, Blueprint, Response
+from flask import Blueprint, Response, current_app, jsonify, request
+
 import services
 import utils
-from flask import current_app
 
 bp = Blueprint('api', __name__, url_prefix='/api')
 
@@ -43,7 +43,7 @@ def simulate_impact():
         }
         try:
             gemini_analysis = services.get_gemini_analysis(meteorite_data_for_gemini, location)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - no fallar la petición si Gemini falla
             # No queremos que falle toda la petición si Gemini tiene problemas
             # Devolvemos un dict con 'error' para que el frontend lo maneje
             gemini_analysis = {'error': f"Exception calling Gemini: {type(e).__name__}: {e}"}
@@ -54,10 +54,7 @@ def simulate_impact():
         if isinstance(gemini_analysis, dict):
             normalized_gemini = gemini_analysis
         else:
-            try:
-                normalized_gemini = { 'text': str(gemini_analysis) }
-            except Exception:
-                normalized_gemini = { 'text': 'Respuesta de Gemini no disponible.' }
+            normalized_gemini = { 'text': str(gemini_analysis) }
 
         # 3. Preparar la respuesta
         response_data = {
@@ -100,7 +97,7 @@ def get_intensity():
             'crater_diameter_meters': round(crater, 2)
         })
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - normalizar cualquier error a 400
         return jsonify({'error': f'Error calculando intensidad: {e}'}), 400
 
 
@@ -143,7 +140,7 @@ def tts():
         audio = services.generate_speech(text.strip()[:3000])
     except ValueError as e:
         return jsonify({'error': str(e)}), 503
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - fallo inesperado del servicio TTS
         return jsonify({'error': f'Error generando audio: {e}'}), 502
 
     return Response(audio, mimetype='audio/mpeg')
